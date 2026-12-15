@@ -731,7 +731,7 @@ function doLogout() {
   fetch(`${API}/api/auth/logout`, { method:'POST', headers: authHeaders() }).catch(()=>{});
   localStorage.removeItem('ecotrack_token');
   localStorage.removeItem('ecotrack_user');
-  window.location.href = '/login';
+  window.location.href = 'login.html';
 }
 
 // Show user info in header
