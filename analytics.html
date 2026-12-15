@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECOTRACK — Energy Control & Optimization Tracking, Reporting And Campus Knowledge</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#060a0f; --panel:rgba(10,22,36,0.92); --border:rgba(0,200,160,0.18); --border2:rgba(0,200,160,0.35);
+    --accent:#00c8a0; --accent2:#00e5ff; --solar:#f0b429; --danger:#ff4d6a; --warn:#ff8c42;
+    --text:#c8dde8; --text2:#6a8fa8; --text3:#38566a; --grid:rgba(0,200,160,0.05);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:40px 40px;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes scan{0%{top:-2%}100%{top:102%}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+  body::after{content:'';position:fixed;top:-100%;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:scan 8s linear infinite;opacity:0.3;pointer-events:none;z-index:999;}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:100;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,10,15,0.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);}
+  .nav-logo{display:flex;align-items:center;gap:12px;text-decoration:none;}
+  .nav-logo-icon{width:32px;height:32px;}
+  .nav-logo-text{font-family:'Orbitron',monospace;font-size:14px;font-weight:900;letter-spacing:4px;color:var(--accent);text-shadow:0 0 10px rgba(0,200,160,0.4);}
+  .nav-links{display:flex;gap:4px;}
+  .nav-link{padding:7px 16px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;text-decoration:none;color:var(--text3);border:1px solid transparent;border-radius:3px;transition:all 0.2s;text-transform:uppercase;}
+  .nav-link:hover{color:var(--accent);border-color:var(--border);}
+  .nav-link.active{color:var(--accent);border-color:var(--border2);background:rgba(0,200,160,0.06);}
+  .nav-right{display:flex;align-items:center;gap:16px;}
+  .user-badge{font-family:'Share Tech Mono',monospace;font-size:10px;padding:5px 12px;border:1px solid var(--border);border-radius:3px;color:var(--text2);}
+  .user-badge span{color:var(--accent);}
+  .logout-btn{font-family:'Share Tech Mono',monospace;font-size:10px;padding:5px 12px;border:1px solid rgba(255,77,106,0.3);border-radius:3px;color:var(--danger);cursor:pointer;background:transparent;transition:all 0.2s;}
+  .logout-btn:hover{background:rgba(255,77,106,0.08);}
+
+  /* LAYOUT */
+  .page{max-width:1500px;margin:0 auto;padding:24px 28px;}
+  .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+  .page-title{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;letter-spacing:3px;color:var(--accent);}
+  .page-sub{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);margin-top:4px;letter-spacing:1px;}
+  .controls{display:flex;gap:10px;align-items:center;}
+  .range-btn{padding:6px 16px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--text3);cursor:pointer;transition:all 0.2s;}
+  .range-btn:hover{color:var(--accent);border-color:var(--border2);}
+  .range-btn.active{color:var(--accent);border-color:var(--border2);background:rgba(0,200,160,0.08);}
+
+  /* PANELS */
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:20px;position:relative;overflow:hidden;backdrop-filter:blur(8px);animation:fadeIn 0.5s ease both;}
+  .panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.5;}
+  .panel-title{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;color:var(--text2);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+  .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .dot.g{background:var(--accent);box-shadow:0 0 6px var(--accent);}
+  .dot.b{background:var(--accent2);box-shadow:0 0 6px var(--accent2);}
+  .dot.y{background:var(--solar);box-shadow:0 0 6px var(--solar);}
+  .dot.r{background:var(--danger);box-shadow:0 0 6px var(--danger);}
+
+  /* KPI GRID */
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:20px;}
+  .kpi-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center;position:relative;overflow:hidden;animation:fadeIn 0.5s ease both;}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:0.5;}
+  .kpi-card.g::before{background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+  .kpi-card.b::before{background:linear-gradient(90deg,transparent,var(--accent2),transparent);}
+  .kpi-card.y::before{background:linear-gradient(90deg,transparent,var(--solar),transparent);}
+  .kpi-card.r::before{background:linear-gradient(90deg,transparent,var(--danger),transparent);}
+  .kpi-icon{font-size:20px;margin-bottom:8px;}
+  .kpi-val{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;}
+  .kpi-val.g{color:var(--accent);text-shadow:0 0 12px rgba(0,200,160,0.3);}
+  .kpi-val.b{color:var(--accent2);text-shadow:0 0 12px rgba(0,229,255,0.3);}
+  .kpi-val.y{color:var(--solar);text-shadow:0 0 12px rgba(240,180,41,0.3);}
+  .kpi-val.r{color:var(--danger);text-shadow:0 0 12px rgba(255,77,106,0.3);}
+  .kpi-val.gr{color:#7fff6b;text-shadow:0 0 12px rgba(127,255,107,0.2);}
+  .kpi-label{font-size:9px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-top:5px;}
+  .kpi-sub{font-size:10px;color:var(--text2);margin-top:3px;}
+
+  /* MAIN CHARTS GRID */
+  .charts-r1{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px;}
+  .charts-r2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
+  .charts-r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px;}
+
+  .chart-wrap{position:relative;height:220px;}
+  .chart-wrap.tall{height:260px;}
+  canvas{width:100%!important;}
+
+  /* BUILDING TABLE */
+  .bld-table{width:100%;border-collapse:collapse;}
+  .bld-table th{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.06);}
+  .bld-table td{padding:10px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px;color:var(--text2);}
+  .bld-table tr:hover td{background:rgba(0,200,160,0.03);}
+  .bld-name-cell{font-weight:600;color:var(--text);}
+  .bld-type-tag{display:inline-block;padding:2px 6px;border-radius:2px;font-size:9px;font-family:'Share Tech Mono',monospace;letter-spacing:1px;border:1px solid;margin-left:6px;}
+  .bld-type-tag.classroom{color:var(--accent);border-color:rgba(0,200,160,0.3);}
+  .bld-type-tag.lab{color:var(--accent2);border-color:rgba(0,229,255,0.3);}
+  .bld-type-tag.hostel{color:var(--solar);border-color:rgba(240,180,41,0.3);}
+  .bld-type-tag.admin{color:var(--warn);border-color:rgba(255,140,66,0.3);}
+  .bld-type-tag.library{color:#a78bfa;border-color:rgba(167,139,250,0.3);}
+  .bld-type-tag.cafeteria{color:var(--danger);border-color:rgba(255,77,106,0.3);}
+  .kwh-bar-track{width:80px;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px;}
+  .kwh-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+  .mono{font-family:'Share Tech Mono',monospace;font-size:11px;}
+
+  /* SOLAR METRICS */
+  .solar-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+  .sol-stat{padding:12px;border:1px solid var(--border);border-radius:3px;background:rgba(0,0,0,0.3);text-align:center;}
+  .sol-stat-val{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;color:var(--solar);}
+  .sol-stat-lbl{font-size:9px;color:var(--text3);letter-spacing:1px;margin-top:4px;text-transform:uppercase;}
+
+  /* ALERT BADGES */
+  .alert-badges{display:flex;gap:10px;flex-wrap:wrap;}
+  .alert-badge{padding:8px 16px;border-radius:3px;text-align:center;flex:1;min-width:70px;}
+  .alert-badge.critical{background:rgba(255,77,106,0.08);border:1px solid rgba(255,77,106,0.2);}
+  .alert-badge.warning{background:rgba(255,140,66,0.08);border:1px solid rgba(255,140,66,0.2);}
+  .alert-badge.info{background:rgba(0,200,160,0.08);border:1px solid rgba(0,200,160,0.2);}
+  .badge-val{font-family:'Orbitron',monospace;font-size:22px;font-weight:700;}
+  .badge-val.critical{color:var(--danger);}
+  .badge-val.warning{color:var(--warn);}
+  .badge-val.info{color:var(--accent);}
+  .badge-lbl{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-top:4px;}
+
+  /* HOURLY HEATMAP */
+  .heatmap{display:grid;grid-template-columns:40px repeat(24,1fr);gap:2px;font-size:9px;font-family:'Share Tech Mono',monospace;}
+  .hm-label{color:var(--text3);padding:2px;text-align:right;}
+  .hm-cell{height:28px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:8px;color:rgba(0,0,0,0.7);font-weight:bold;transition:all 0.2s;cursor:default;}
+  .hm-cell:hover{transform:scale(1.1);z-index:2;}
+  .hm-hour{color:var(--text3);text-align:center;padding:2px;}
+
+  ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+  .loading-overlay{position:fixed;inset:0;background:rgba(6,10,15,0.85);display:flex;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(4px);}
+  .loading-text{font-family:'Orbitron',monospace;font-size:14px;color:var(--accent);letter-spacing:4px;animation:blink 1s infinite;}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="loading-text">⚡ LOADING ANALYTICS...</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="/">
+    <svg class="nav-logo-icon" viewBox="0 0 44 44" fill="none">
+      <circle cx="22" cy="22" r="20" stroke="#00c8a0" stroke-width="1" opacity="0.4"/>
+      <path d="M22 8 L28 20 L22 18 L28 36 L16 22 L22 24 Z" fill="#00c8a0" opacity="0.9"/>
+      <circle cx="22" cy="22" r="3" fill="#00e5ff"/>
+    </svg>
+    <span class="nav-logo-text">ECOTRACK</span>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="/">Dashboard</a>
+    <a class="nav-link active" href="/analytics">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <div class="user-badge">Logged in as <span id="nav-user">—</span> · <span id="nav-role">—</span></div>
+    <button class="logout-btn" onclick="doLogout()">LOGOUT</button>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Historical Analytics</div>
+      <div class="page-sub" id="data-range-label">Loading data range...</div>
+    </div>
+    <div class="controls">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3)">RANGE:</span>
+      <button class="range-btn" onclick="setRange(1)"  id="btn-1d">1D</button>
+      <button class="range-btn active" onclick="setRange(7)" id="btn-7d">7D</button>
+      <button class="range-btn" onclick="setRange(14)" id="btn-14d">14D</button>
+      <button class="range-btn" onclick="setRange(30)" id="btn-30d">30D</button>
+    </div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <!-- ROW 1: Trend + Solar pie -->
+  <div class="charts-r1">
+    <div class="panel">
+      <div class="panel-title"><div class="dot g"></div> Daily Consumption vs Solar Generation</div>
+      <div class="chart-wrap tall"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><div class="dot y"></div> Energy Source Mix</div>
+      <div class="chart-wrap tall" style="display:flex;align-items:center;justify-content:center;">
+        <canvas id="pieChart" style="max-height:220px;max-width:220px"></canvas>
+      </div>
+      <div id="pie-legend" style="margin-top:12px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text2);text-align:center;"></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Hourly profile + Alerts -->
+  <div class="charts-r2">
+    <div class="panel">
+      <div class="panel-title"><div class="dot b"></div> Average Hourly Load Profile (Campus)</div>
+      <div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><div class="dot r"></div> Alert Summary by Type</div>
+      <div id="alert-badges" class="alert-badges" style="margin-bottom:16px;"></div>
+      <div class="chart-wrap" style="height:150px"><canvas id="alertChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Building comparison -->
+  <div class="panel" style="margin-bottom:18px">
+    <div class="panel-title"><div class="dot g"></div> Building-wise Energy Consumption Breakdown</div>
+    <div class="chart-wrap" style="height:200px;margin-bottom:16px"><canvas id="buildingChart"></canvas></div>
+    <table class="bld-table" id="building-table"></table>
+  </div>
+
+  <!-- ROW 4: Solar details + Peak demand -->
+  <div class="charts-r2">
+    <div class="panel">
+      <div class="panel-title"><div class="dot y"></div> Solar Performance</div>
+      <div class="solar-metrics" id="solar-metrics"></div>
+      <div class="chart-wrap"><canvas id="solarChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><div class="dot b"></div> Daily Peak Demand Trend</div>
+      <div class="chart-wrap tall"><canvas id="peakChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const API   = window.location.origin;
+let token   = localStorage.getItem('ecotrack_token');
+let user    = JSON.parse(localStorage.getItem('ecotrack_user') || '{}');
+let days    = 7;
+let charts  = {};
+
+// ─── AUTH CHECK ───────────────────────────────────────────────────────────────
+if (!token) { window.location.href = '/login'; }
+
+document.getElementById('nav-user').textContent = user.full_name || user.username || '—';
+document.getElementById('nav-role').textContent = (user.role || '').toUpperCase();
+
+async function doLogout() {
+  try { await fetch(`${API}/api/auth/logout`,{method:'POST',headers:{Authorization:'Bearer '+token}}); } catch {}
+  localStorage.removeItem('ecotrack_token');
+  localStorage.removeItem('ecotrack_user');
+  window.location.href = '/login';
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function authHeaders() { return { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+function fmtN(v, d=0) { return typeof v === 'number' ? v.toFixed(d) : '—'; }
+function fmtK(v) { return typeof v === 'number' ? (v>=1000?(v/1000).toFixed(1)+'k':Math.round(v).toString()) : '—'; }
+
+const chartDefaults = {
+  color: '#6a8fa8',
+  plugins: {
+    legend: { labels: { color:'#6a8fa8', font:{family:'Share Tech Mono',size:10}, usePointStyle:true, pointStyleWidth:12, padding:14 } },
+    tooltip: { backgroundColor:'rgba(6,10,15,0.95)', borderColor:'rgba(0,200,160,0.25)', borderWidth:1, titleColor:'#00c8a0', bodyColor:'#c8dde8', titleFont:{family:'Share Tech Mono',size:10}, bodyFont:{family:'Share Tech Mono',size:10} }
+  },
+  scales: {
+    x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#38566a',font:{family:'Share Tech Mono',size:9}}, border:{display:false} },
+    y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#38566a',font:{family:'Share Tech Mono',size:9}}, border:{display:false} }
+  }
+};
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+// ─── RANGE CONTROL ────────────────────────────────────────────────────────────
+function setRange(d) {
+  days = d;
+  ['1','7','14','30'].forEach(x => document.getElementById('btn-'+x+'d').classList.remove('active'));
+  document.getElementById('btn-'+d+'d').classList.add('active');
+  loadAnalytics();
+}
+
+// ─── MAIN LOAD ────────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  document.getElementById('loading').style.display = 'flex';
+  try {
+    const res  = await fetch(`${API}/api/analytics/overview?days=${days}`, { headers: authHeaders() });
+    if (res.status === 401) { window.location.href = '/login'; return; }
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error);
+    const d = json.data;
+
+    renderKPIs(d.kpis, d.solar_summary);
+    renderTrendChart(d.weekly_trend, d.solar_trend);
+    renderPieChart(d.kpis, d.solar_summary);
+    renderHourlyChart(d.hourly_profile);
+    renderAlertSummary(d.alert_stats);
+    renderBuildingBreakdown(d.building_totals);
+    renderSolarPanel(d.solar_summary, d.solar_trend);
+    renderPeakChart(d.daily_stats);
+    updateRangeLabel(d.daily_stats);
+  } catch (e) {
+    console.error('Analytics load failed:', e);
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+// ─── KPI STRIP ────────────────────────────────────────────────────────────────
+function renderKPIs(kpis, solar) {
+  const solarPct = kpis.total_kwh > 0 ? ((kpis.solar_kwh / kpis.total_kwh) * 100).toFixed(1) : 0;
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card g"><div class="kpi-icon">⚡</div><div class="kpi-val g">${fmtK(kpis.total_kwh)}</div><div class="kpi-label">Total kWh</div><div class="kpi-sub">${days}-day total</div></div>
+    <div class="kpi-card y"><div class="kpi-icon">☀️</div><div class="kpi-val y">${fmtK(kpis.solar_kwh)}</div><div class="kpi-label">Solar kWh</div><div class="kpi-sub">${solarPct}% of total</div></div>
+    <div class="kpi-card b"><div class="kpi-icon">🔌</div><div class="kpi-val b">${fmtK(solar?.total_grid_kwh||0)}</div><div class="kpi-label">Grid Import</div><div class="kpi-sub">kWh from grid</div></div>
+    <div class="kpi-card g"><div class="kpi-icon">💰</div><div class="kpi-val g">₹${fmtK(kpis.savings_inr)}</div><div class="kpi-label">Cost Saved</div><div class="kpi-sub">${fmtK(kpis.savings_kwh)} kWh saved</div></div>
+    <div class="kpi-card gr"><div class="kpi-icon">🌿</div><div class="kpi-val gr">${fmtN(kpis.co2_avoided/1000,2)}</div><div class="kpi-label">CO₂ Avoided (t)</div><div class="kpi-sub">tonnes offset</div></div>
+    <div class="kpi-card r"><div class="kpi-icon">📈</div><div class="kpi-val r">${fmtN(kpis.peak_kw,0)}</div><div class="kpi-label">Peak kW</div><div class="kpi-sub">${days}-day maximum</div></div>`;
+}
+
+// ─── TREND CHART ──────────────────────────────────────────────────────────────
+function renderTrendChart(trend, solarTrend) {
+  destroyChart('trend');
+  const labels    = trend.map(d => d.day.slice(5));
+  const kwh       = trend.map(d => d.total_kwh);
+  const solarMap  = Object.fromEntries((solarTrend||[]).map(d => [d.day.slice(5), d.solar_kwh]));
+  const gridMap   = Object.fromEntries((solarTrend||[]).map(d => [d.day.slice(5), d.grid_kwh]));
+  const solarKwh  = labels.map(l => solarMap[l] || 0);
+  const gridKwh   = labels.map(l => gridMap[l]  || 0);
+
+  charts.trend = new Chart(document.getElementById('trendChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label:'Grid Import (kWh)', data:gridKwh, backgroundColor:'rgba(0,229,255,0.25)', borderColor:'#00e5ff', borderWidth:1.5, borderRadius:2 },
+        { label:'Solar Gen (kWh)',   data:solarKwh, backgroundColor:'rgba(240,180,41,0.35)', borderColor:'#f0b429', borderWidth:1.5, borderRadius:2 },
+        { label:'Total Demand (kWh)',data:kwh, type:'line', borderColor:'#00c8a0', backgroundColor:'transparent', borderWidth:2, pointRadius:3, pointBackgroundColor:'#00c8a0', tension:0.4 },
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:chartDefaults.plugins, scales:{ x:{...chartDefaults.scales.x, stacked:true}, y:{...chartDefaults.scales.y, stacked:false, ticks:{...chartDefaults.scales.y.ticks, callback:v=>v+'kWh'}} } }
+  });
+}
+
+// ─── PIE CHART ────────────────────────────────────────────────────────────────
+function renderPieChart(kpis, solar) {
+  destroyChart('pie');
+  const sKwh = kpis.solar_kwh || 0;
+  const gKwh = solar?.total_grid_kwh || 0;
+  const total = sKwh + gKwh || 1;
+  const solarPct = ((sKwh/total)*100).toFixed(1);
+  const gridPct  = ((gKwh/total)*100).toFixed(1);
+
+  charts.pie = new Chart(document.getElementById('pieChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Solar','Grid Import'],
+      datasets:[{ data:[sKwh,gKwh], backgroundColor:['rgba(240,180,41,0.7)','rgba(0,229,255,0.5)'], borderColor:['#f0b429','#00e5ff'], borderWidth:2, hoverOffset:8 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{ legend:{display:false}, tooltip:{...chartDefaults.plugins.tooltip, callbacks:{label:ctx=>`${ctx.label}: ${fmtK(ctx.raw)} kWh`}} } }
+  });
+  document.getElementById('pie-legend').innerHTML = `☀ Solar <b style="color:#f0b429">${solarPct}%</b> &nbsp;|&nbsp; 🔌 Grid <b style="color:#00e5ff">${gridPct}%</b>`;
+}
+
+// ─── HOURLY PROFILE ───────────────────────────────────────────────────────────
+function renderHourlyChart(profile) {
+  destroyChart('hourly');
+  const all24 = Array.from({length:24}, (_,i) => {
+    const found = (profile||[]).find(p => p.hour === i);
+    return { avg: found?.avg_kw || 0, peak: found?.peak_kw || 0 };
+  });
+  const labels = all24.map((_,i) => i.toString().padStart(2,'0')+':00');
+
+  charts.hourly = new Chart(document.getElementById('hourlyChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Avg kW', data:all24.map(d=>d.avg), borderColor:'#00c8a0', backgroundColor:'rgba(0,200,160,0.08)', fill:true, borderWidth:2, pointRadius:2, tension:0.4 },
+        { label:'Peak kW',data:all24.map(d=>d.peak),borderColor:'#ff8c42',backgroundColor:'transparent', borderWidth:1.5, borderDash:[4,3], pointRadius:0, tension:0.4 },
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:chartDefaults.plugins, scales:{ x:{...chartDefaults.scales.x,ticks:{...chartDefaults.scales.x.ticks,maxTicksLimit:12}}, y:{...chartDefaults.scales.y,ticks:{...chartDefaults.scales.y.ticks,callback:v=>v+'kW'}} } }
+  });
+}
+
+// ─── ALERT SUMMARY ────────────────────────────────────────────────────────────
+function renderAlertSummary(stats) {
+  const map = Object.fromEntries((stats||[]).map(s=>[s.severity,s.count]));
+  document.getElementById('alert-badges').innerHTML = `
+    <div class="alert-badge critical"><div class="badge-val critical">${map.critical||0}</div><div class="badge-lbl">Critical</div></div>
+    <div class="alert-badge warning"><div class="badge-val warning">${map.warning||0}</div><div class="badge-lbl">Warning</div></div>
+    <div class="alert-badge info"><div class="badge-val info">${map.info||0}</div><div class="badge-lbl">Info</div></div>`;
+
+  destroyChart('alert');
+  charts.alert = new Chart(document.getElementById('alertChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['Critical','Warning','Info'],
+      datasets:[{ data:[map.critical||0,map.warning||0,map.info||0], backgroundColor:['rgba(255,77,106,0.5)','rgba(255,140,66,0.5)','rgba(0,200,160,0.4)'], borderColor:['#ff4d6a','#ff8c42','#00c8a0'], borderWidth:1.5, borderRadius:3 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{...chartDefaults.plugins,legend:{display:false}}, scales:{ x:{...chartDefaults.scales.x}, y:{...chartDefaults.scales.y,ticks:{...chartDefaults.scales.y.ticks,stepSize:1}} } }
+  });
+}
+
+// ─── BUILDING BREAKDOWN ───────────────────────────────────────────────────────
+function renderBuildingBreakdown(buildings) {
+  destroyChart('building');
+  const labels = (buildings||[]).map(b=>b.name.split(' ')[0]);
+  const kwh    = (buildings||[]).map(b=>b.total_kwh);
+  const peak   = (buildings||[]).map(b=>b.peak_kw);
+  const maxKwh = Math.max(...kwh, 1);
+
+  charts.building = new Chart(document.getElementById('buildingChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label:'Total kWh', data:kwh, backgroundColor:['rgba(0,200,160,0.5)','rgba(0,229,255,0.5)','rgba(240,180,41,0.5)','rgba(255,140,66,0.5)','rgba(167,139,250,0.5)','rgba(255,77,106,0.5)'], borderColor:['#00c8a0','#00e5ff','#f0b429','#ff8c42','#a78bfa','#ff4d6a'], borderWidth:1.5, borderRadius:3, yAxisID:'y' },
+        { label:'Peak kW', data:peak, type:'line', borderColor:'rgba(255,255,255,0.3)', backgroundColor:'transparent', borderWidth:1.5, borderDash:[4,3], pointRadius:3, tension:0.4, yAxisID:'y1' },
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:chartDefaults.plugins, scales:{ x:{...chartDefaults.scales.x}, y:{...chartDefaults.scales.y,ticks:{...chartDefaults.scales.y.ticks,callback:v=>fmtK(v)+'kWh'}}, y1:{...chartDefaults.scales.y,position:'right',grid:{display:false},ticks:{...chartDefaults.scales.y.ticks,callback:v=>v+'kW'}} } }
+  });
+
+  // Table
+  const thead = `<thead><tr><th>Building</th><th>Total kWh</th><th>Share</th><th>Avg kW</th><th>Peak kW</th><th>Occupancy</th></tr></thead>`;
+  const tbody = (buildings||[]).map(b=>`
+    <tr>
+      <td><span class="bld-name-cell">${b.name}</span><span class="bld-type-tag ${b.type}">${b.type}</span></td>
+      <td><div class="kwh-bar-track"><div class="kwh-bar-fill" style="width:${Math.round((b.total_kwh/maxKwh)*100)}%"></div></div><span class="mono">${fmtK(b.total_kwh)}</span></td>
+      <td class="mono">${((b.total_kwh/kwh.reduce((a,c)=>a+c,0))*100).toFixed(1)}%</td>
+      <td class="mono">${fmtN(b.avg_kw,1)} kW</td>
+      <td class="mono">${fmtN(b.peak_kw,1)} kW</td>
+      <td class="mono">${b.avg_occupancy||'—'}%</td>
+    </tr>`).join('');
+  document.getElementById('building-table').innerHTML = thead + '<tbody>' + tbody + '</tbody>';
+}
+
+// ─── SOLAR PANEL ─────────────────────────────────────────────────────────────
+function renderSolarPanel(solar, trend) {
+  document.getElementById('solar-metrics').innerHTML = `
+    <div class="sol-stat"><div class="sol-stat-val">${fmtK(solar?.total_solar_kwh||0)}</div><div class="sol-stat-lbl">Total Solar kWh</div></div>
+    <div class="sol-stat"><div class="sol-stat-val">${fmtN(solar?.avg_solar_kw,1)}</div><div class="sol-stat-lbl">Avg Output kW</div></div>
+    <div class="sol-stat"><div class="sol-stat-val">${fmtN(solar?.peak_solar_kw,1)}</div><div class="sol-stat-lbl">Peak Output kW</div></div>
+    <div class="sol-stat"><div class="sol-stat-val" style="color:var(--accent)">${fmtN(solar?.avg_battery_soc,1)}%</div><div class="sol-stat-lbl">Avg Battery SoC</div></div>`;
+
+  destroyChart('solar');
+  const labels   = (trend||[]).map(d=>d.day.slice(5));
+  const solarKwh = (trend||[]).map(d=>d.solar_kwh||0);
+  const gridKwh  = (trend||[]).map(d=>d.grid_kwh||0);
+
+  charts.solar = new Chart(document.getElementById('solarChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets:[
+        { label:'Solar kWh', data:solarKwh, borderColor:'#f0b429', backgroundColor:'rgba(240,180,41,0.1)', fill:true, borderWidth:2, pointRadius:3, tension:0.4 },
+        { label:'Grid kWh', data:gridKwh, borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,0.05)', fill:true, borderWidth:2, pointRadius:3, tension:0.4, borderDash:[4,3] },
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:chartDefaults.plugins, scales:{ x:{...chartDefaults.scales.x}, y:{...chartDefaults.scales.y,ticks:{...chartDefaults.scales.y.ticks,callback:v=>fmtK(v)+'kWh'}} } }
+  });
+}
+
+// ─── PEAK CHART ───────────────────────────────────────────────────────────────
+function renderPeakChart(daily) {
+  destroyChart('peak');
+  const labels = (daily||[]).map(d=>d.date.slice(5));
+  const peak   = (daily||[]).map(d=>d.peak_kw||0);
+  const avg    = (daily||[]).map(d=>d.avg_efficiency||0);
+
+  charts.peak = new Chart(document.getElementById('peakChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets:[
+        { label:'Peak kW', data:peak, borderColor:'#ff8c42', backgroundColor:'rgba(255,140,66,0.08)', fill:true, borderWidth:2, pointRadius:4, pointBackgroundColor:'#ff8c42', tension:0.3, yAxisID:'y' },
+        { label:'Efficiency %', data:avg, borderColor:'#00c8a0', backgroundColor:'transparent', borderWidth:1.5, pointRadius:3, borderDash:[4,3], tension:0.4, yAxisID:'y1' },
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:chartDefaults.plugins, scales:{ x:{...chartDefaults.scales.x}, y:{...chartDefaults.scales.y,ticks:{...chartDefaults.scales.y.ticks,callback:v=>v+'kW'},title:{display:true,text:'kW',color:'#38566a',font:{size:9}}}, y1:{...chartDefaults.scales.y,position:'right',grid:{display:false},ticks:{...chartDefaults.scales.y.ticks,callback:v=>v+'%'}} } }
+  });
+}
+
+// ─── RANGE LABEL ─────────────────────────────────────────────────────────────
+function updateRangeLabel(daily) {
+  if (!daily || !daily.length) return;
+  const first = daily[0]?.date;
+  const last  = daily[daily.length-1]?.date;
+  document.getElementById('data-range-label').textContent = `Data range: ${first} → ${last} (${daily.length} days)`;
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+loadAnalytics();
+</script>
+</body>
+</html>

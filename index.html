@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECOTRACK — Energy Control & Optimization Tracking, Reporting And Campus Knowledge</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a0f; --bg2: #0b1219; --bg3: #0f1a24;
+    --panel: rgba(10,22,36,0.92); --border: rgba(0,200,160,0.18); --border2: rgba(0,200,160,0.35);
+    --accent: #00c8a0; --accent2: #00e5ff; --accent3: #f0b429;
+    --danger: #ff4d6a; --warn: #ff8c42; --solar: #f0b429;
+    --grid: rgba(0,200,160,0.06); --text: #c8dde8; --text2: #6a8fa8; --text3: #38566a;
+    --glow: 0 0 20px rgba(0,200,160,0.3);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg); color: var(--text); font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh; overflow-x: hidden;
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,200,160,0.06), transparent 60%);
+  }
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image: linear-gradient(var(--grid) 1px,transparent 1px), linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:40px 40px;
+  }
+  body::after {
+    content:''; position:fixed; top:-100%; left:0; right:0; height:3px; z-index:999;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent);
+    animation:scan 8s linear infinite; opacity:0.4; pointer-events:none;
+  }
+  @keyframes scan { 0%{top:-2%} 100%{top:102%} }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes flow { from{left:-50%} to{left:150%} }
+  @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  @keyframes pulse-ring { 0%{transform:scale(0.9);opacity:0.6} 100%{transform:scale(1.4);opacity:0} }
+
+  /* HEADER */
+  header {
+    position:relative; z-index:10; padding:18px 32px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid var(--border); background:rgba(6,10,15,0.85); backdrop-filter:blur(12px);
+  }
+  .logo-area { display:flex; align-items:center; gap:16px; }
+  .logo-icon { width:44px; height:44px; position:relative; flex-shrink:0; }
+  .logo-icon svg { width:100%; height:100%; }
+  .logo-pulse { position:absolute; inset:-4px; border-radius:50%; border:1px solid var(--accent); animation:pulse-ring 2s ease-out infinite; }
+  .logo-text h1 { font-family:'Orbitron',monospace; font-size:18px; font-weight:900; letter-spacing:4px; color:var(--accent); text-shadow:0 0 15px rgba(0,200,160,0.5); }
+  .logo-text p  { font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--text2); letter-spacing:2px; text-transform:uppercase; }
+  .header-stats { display:flex; gap:32px; align-items:center; }
+  .hstat { text-align:center; }
+  .hstat-val { font-family:'Orbitron',monospace; font-size:20px; font-weight:700; color:var(--accent); text-shadow:var(--glow); }
+  .hstat-val.warn  { color:var(--warn);   text-shadow:0 0 15px rgba(255,140,66,0.4); }
+  .hstat-val.danger{ color:var(--danger); text-shadow:0 0 15px rgba(255,77,106,0.4); }
+  .hstat-val.solar { color:var(--solar);  text-shadow:0 0 15px rgba(240,180,41,0.4); }
+  .hstat-lbl { font-size:10px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+  .header-right { display:flex; align-items:center; gap:20px; }
+  .system-time { font-family:'Share Tech Mono',monospace; font-size:13px; color:var(--text2); text-align:right; }
+  .system-time .time { font-size:20px; color:var(--accent2); letter-spacing:2px; }
+  .status-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); animation:blink 1.5s infinite; }
+  .status-dot.offline { background:var(--danger); box-shadow:0 0 10px var(--danger); }
+
+  /* LAYOUT */
+  .main {
+    position:relative; z-index:1; padding:24px 28px;
+    display:grid; grid-template-columns:280px 1fr 300px; gap:18px;
+    max-width:1600px; margin:0 auto;
+  }
+  .left-col  { display:flex; flex-direction:column; gap:18px; }
+  .center-col{ display:flex; flex-direction:column; gap:18px; }
+  .right-col { display:flex; flex-direction:column; gap:18px; }
+
+  /* PANEL */
+  .panel {
+    background:var(--panel); border:1px solid var(--border); border-radius:4px;
+    padding:18px; position:relative; overflow:hidden; backdrop-filter:blur(8px);
+    animation:fadeIn 0.5s ease both;
+  }
+  .panel::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:0.6;
+  }
+  .panel-title {
+    font-family:'Orbitron',monospace; font-size:10px; letter-spacing:3px;
+    color:var(--text2); text-transform:uppercase; margin-bottom:14px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); flex-shrink:0; }
+  .dot.warn  { background:var(--warn);   box-shadow:0 0 8px var(--warn); }
+  .dot.danger{ background:var(--danger); box-shadow:0 0 8px var(--danger); }
+  .dot.solar { background:var(--solar);  box-shadow:0 0 8px var(--solar); }
+  .dot.blue  { background:var(--accent2);box-shadow:0 0 8px var(--accent2); }
+  .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:2px; font-size:9px; font-family:'Share Tech Mono',monospace; letter-spacing:1px; border:1px solid; }
+  .tag.live { color:var(--accent);  border-color:rgba(0,200,160,0.3); background:rgba(0,200,160,0.08); }
+  .tag.ai   { color:var(--accent2); border-color:rgba(0,229,255,0.3);  background:rgba(0,229,255,0.08); }
+  .tag.warn { color:var(--warn);    border-color:rgba(255,140,66,0.3); background:rgba(255,140,66,0.08); }
+
+  /* BUILDINGS */
+  .building-item { padding:12px 14px; border:1px solid var(--border); border-radius:3px; margin-bottom:8px; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+  .building-item:last-child{margin-bottom:0}
+  .building-item::after { content:''; position:absolute; left:0;top:0;bottom:0; width:3px; background:var(--accent); transform:scaleY(0); transition:transform 0.2s; }
+  .building-item:hover,
+  .building-item.active { border-color:var(--border2); background:rgba(0,200,160,0.05); }
+  .building-item:hover::after,
+  .building-item.active::after { transform:scaleY(1); }
+  .bld-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .bld-name   { font-size:13px; font-weight:600; letter-spacing:1px; color:var(--text); }
+  .bld-badge  { font-family:'Share Tech Mono',monospace; font-size:10px; padding:2px 7px; border-radius:2px; background:rgba(0,200,160,0.1); border:1px solid rgba(0,200,160,0.3); color:var(--accent); }
+  .bld-badge.warn  { background:rgba(255,140,66,0.1); border-color:rgba(255,140,66,0.3); color:var(--warn); }
+  .bld-badge.danger{ background:rgba(255,77,106,0.1); border-color:rgba(255,77,106,0.3); color:var(--danger); }
+  .bld-bar-track { height:4px; background:rgba(255,255,255,0.06); border-radius:2px; overflow:hidden; margin-bottom:6px; }
+  .bld-bar-fill  { height:100%; border-radius:2px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width 1s ease; }
+  .bld-bar-fill.warn  { background:linear-gradient(90deg,var(--warn),#ffb347); }
+  .bld-bar-fill.danger{ background:linear-gradient(90deg,var(--danger),#ff8080); }
+  .bld-stats { display:flex; justify-content:space-between; font-size:10px; color:var(--text3); font-family:'Share Tech Mono',monospace; }
+
+  /* AGENTS */
+  .agent-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:3px; margin-bottom:8px; transition:all 0.3s; }
+  .agent-item:last-child{margin-bottom:0}
+  .agent-icon { width:32px; height:32px; border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; border:1px solid rgba(0,200,160,0.2); background:rgba(0,200,160,0.08); }
+  .agent-info { flex:1; min-width:0; }
+  .agent-name { font-size:11px; font-weight:600; letter-spacing:0.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .agent-status { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--text3); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .agent-ping { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .agent-ping.active    { background:var(--accent);  box-shadow:0 0 8px var(--accent);  animation:blink 2s infinite; }
+  .agent-ping.processing{ background:var(--accent2); box-shadow:0 0 8px var(--accent2); animation:blink 0.7s infinite; }
+  .agent-ping.warn      { background:var(--warn);    box-shadow:0 0 8px var(--warn);    animation:blink 1s infinite; }
+  .agent-ping.danger    { background:var(--danger);  box-shadow:0 0 8px var(--danger);  animation:blink 0.4s infinite; }
+
+  /* CHART */
+  .chart-container { position:relative; height:180px; }
+  canvas { width:100%!important; }
+
+  /* SYSTEMS */
+  .systems-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .sys-card { padding:14px 12px; border:1px solid var(--border); border-radius:3px; text-align:center; background:rgba(0,0,0,0.3); transition:all 0.3s; cursor:pointer; position:relative; overflow:hidden; }
+  .sys-card:hover { border-color:var(--border2); }
+  .sys-card.on   { border-color:rgba(0,200,160,0.3); }
+  .sys-card.off  { border-color:rgba(255,77,106,0.2); opacity:0.7; }
+  .sys-card.auto { border-color:rgba(0,229,255,0.2); }
+  .sys-icon { font-size:22px; margin-bottom:6px; }
+  .sys-name { font-size:10px; font-weight:600; letter-spacing:1px; color:var(--text2); margin-bottom:4px; }
+  .sys-val  { font-family:'Orbitron',monospace; font-size:16px; font-weight:700; color:var(--accent); }
+  .sys-val.off  { color:var(--danger); }
+  .sys-val.auto { color:var(--accent2); }
+  .sys-sub  { font-size:9px; color:var(--text3); margin-top:3px; font-family:'Share Tech Mono',monospace; }
+  .toggle-btn { margin-top:8px; padding:3px 10px; font-size:9px; font-family:'Share Tech Mono',monospace; letter-spacing:1px; border-radius:2px; cursor:pointer; border:1px solid var(--border2); background:rgba(0,200,160,0.08); color:var(--accent); transition:all 0.2s; }
+  .toggle-btn:hover { background:rgba(0,200,160,0.2); }
+  .toggle-btn.off-btn { border-color:rgba(255,77,106,0.4); background:rgba(255,77,106,0.08); color:var(--danger); }
+
+  /* RENEWABLE */
+  .renew-stat { padding:14px; border:1px solid var(--border); border-radius:3px; background:rgba(0,0,0,0.3); }
+  .renew-stat-label { font-size:10px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:8px; font-family:'Share Tech Mono',monospace; }
+  .renew-stat-val   { font-family:'Orbitron',monospace; font-size:24px; font-weight:700; color:var(--solar); text-shadow:0 0 15px rgba(240,180,41,0.4); }
+  .renew-stat-sub   { font-size:10px; color:var(--text2); margin-top:4px; }
+  .solar-bar-track  { height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; margin-top:10px; }
+  .solar-bar-fill   { height:100%; border-radius:3px; background:linear-gradient(90deg,#f0b429,#ffe066); transition:width 1.5s ease; box-shadow:0 0 8px rgba(240,180,41,0.4); }
+
+  /* FLOW */
+  .flow-visual { display:flex; align-items:center; justify-content:space-around; padding:10px 0; gap:8px; }
+  .flow-node   { text-align:center; flex:1; }
+  .flow-node-icon { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; margin:0 auto 6px; border:1px solid; position:relative; }
+  .solar-node   { border-color:rgba(240,180,41,0.5);  background:rgba(240,180,41,0.08);  box-shadow:0 0 15px rgba(240,180,41,0.2); }
+  .grid-node    { border-color:rgba(0,229,255,0.4);   background:rgba(0,229,255,0.06);   box-shadow:0 0 15px rgba(0,229,255,0.1); }
+  .battery-node { border-color:rgba(0,200,160,0.5);   background:rgba(0,200,160,0.08);   box-shadow:0 0 15px rgba(0,200,160,0.2); }
+  .campus-node  { border-color:rgba(255,140,66,0.4);  background:rgba(255,140,66,0.06);  box-shadow:0 0 15px rgba(255,140,66,0.1); }
+  .flow-node-label{ font-size:9px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; }
+  .flow-node-val  { font-family:'Orbitron',monospace; font-size:12px; color:var(--text); margin-top:2px; }
+  .flow-arrow { flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .flow-line  { width:30px; height:2px; background:linear-gradient(90deg,var(--accent),var(--accent2)); position:relative; overflow:hidden; }
+  .flow-line::after { content:''; position:absolute; left:-100%; top:0; width:50%; height:100%; background:linear-gradient(90deg,transparent,white,transparent); animation:flow 1.5s linear infinite; }
+  .flow-kw { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--text3); }
+
+  /* ALERTS */
+  .alert-item { padding:10px 12px; border-left:3px solid; border-radius:0 3px 3px 0; margin-bottom:8px; background:rgba(0,0,0,0.3); border-top:1px solid; border-right:1px solid; border-bottom:1px solid; cursor:pointer; transition:all 0.2s; }
+  .alert-item:last-child{margin-bottom:0}
+  .alert-item.critical{ border-left-color:var(--danger); border-color:rgba(255,77,106,0.15); }
+  .alert-item.warning { border-left-color:var(--warn);   border-color:rgba(255,140,66,0.15); }
+  .alert-item.info    { border-left-color:var(--accent);  border-color:rgba(0,200,160,0.15); }
+  .alert-item.resolved{ border-left-color:var(--text3);  border-color:rgba(56,86,106,0.15); opacity:0.6; }
+  .alert-item:hover   { background:rgba(0,0,0,0.5); }
+  .alert-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .alert-type.critical{ color:var(--danger); }
+  .alert-type.warning { color:var(--warn); }
+  .alert-type.info    { color:var(--accent); }
+  .alert-type.resolved{ color:var(--text3); }
+  .alert-type  { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; }
+  .alert-time  { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--text3); }
+  .alert-msg   { font-size:11px; color:var(--text2); line-height:1.4; }
+  .alert-bld   { font-size:10px; color:var(--text3); margin-top:3px; font-family:'Share Tech Mono',monospace; }
+  .resolve-btn { margin-top:5px; padding:2px 8px; font-size:9px; font-family:'Share Tech Mono',monospace; border-radius:2px; cursor:pointer; border:1px solid rgba(0,200,160,0.3); background:rgba(0,200,160,0.08); color:var(--accent); }
+  .resolve-btn:hover { background:rgba(0,200,160,0.2); }
+
+  /* PREDICTIONS */
+  .pred-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+  .pred-row:last-child{border-bottom:none}
+  .pred-time { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--text3); width:50px; flex-shrink:0; }
+  .pred-bar-track { flex:1; height:6px; background:rgba(255,255,255,0.05); border-radius:3px; overflow:hidden; }
+  .pred-bar-fill  { height:100%; border-radius:3px; transition:width 1s ease; }
+  .pred-bar-fill.low  { background:linear-gradient(90deg,var(--accent),#00e5b0); }
+  .pred-bar-fill.med  { background:linear-gradient(90deg,var(--accent2),#66d9ff); }
+  .pred-bar-fill.high { background:linear-gradient(90deg,var(--warn),#ffb347); }
+  .pred-bar-fill.peak { background:linear-gradient(90deg,var(--danger),#ff8080); }
+  .pred-val { font-family:'Orbitron',monospace; font-size:11px; color:var(--text); width:55px; text-align:right; flex-shrink:0; }
+
+  /* GAUGE */
+  .gauge-container { display:flex; justify-content:center; padding:10px 0; }
+  .savings-display { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .saving-card { padding:12px; border:1px solid var(--border); border-radius:3px; text-align:center; background:rgba(0,0,0,0.3); }
+  .saving-num  { font-family:'Orbitron',monospace; font-size:18px; font-weight:700; color:var(--accent); text-shadow:var(--glow); }
+  .saving-num.solar{ color:var(--solar); text-shadow:0 0 12px rgba(240,180,41,0.4); }
+  .saving-num.blue { color:var(--accent2); text-shadow:0 0 12px rgba(0,229,255,0.4); }
+  .saving-num.green{ color:#7fff6b; text-shadow:0 0 12px rgba(127,255,107,0.3); }
+  .saving-label{ font-size:9px; color:var(--text3); letter-spacing:1px; margin-top:4px; text-transform:uppercase; }
+
+  /* LOG */
+  .log-scroll { height:140px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+  .log-entry  { display:flex; gap:8px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.03); font-family:'Share Tech Mono',monospace; font-size:10px; line-height:1.5; }
+  .log-ts  { color:var(--text3); flex-shrink:0; }
+  .log-agent { flex-shrink:0; padding:0 4px; border-radius:2px; font-size:9px; }
+  .log-agent.EMA{ background:rgba(0,200,160,0.1);  color:var(--accent); }
+  .log-agent.DPA{ background:rgba(0,229,255,0.1);  color:var(--accent2); }
+  .log-agent.LBA{ background:rgba(240,180,41,0.1); color:var(--solar); }
+  .log-agent.RIA{ background:rgba(255,140,66,0.1); color:var(--warn); }
+  .log-agent.AMA{ background:rgba(255,77,106,0.1); color:var(--danger); }
+  .log-msg { color:var(--text2); }
+
+  /* MARQUEE */
+  .marquee-wrap  { overflow:hidden; border:1px solid var(--border); border-radius:2px; padding:5px 0; background:rgba(0,0,0,0.3); margin-bottom:14px; }
+  .marquee-inner { display:flex; gap:40px; animation:marquee 30s linear infinite; white-space:nowrap; font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--text3); }
+
+  ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+  /* API status banner */
+  .api-banner { position:fixed; bottom:16px; right:20px; z-index:1000; font-family:'Share Tech Mono',monospace; font-size:10px; padding:6px 14px; border-radius:3px; border:1px solid; backdrop-filter:blur(8px); transition:all 0.4s; }
+  .api-banner.ok  { color:var(--accent);  border-color:rgba(0,200,160,0.3); background:rgba(6,10,15,0.9); }
+  .api-banner.err { color:var(--danger);  border-color:rgba(255,77,106,0.3); background:rgba(6,10,15,0.9); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">
+      <div class="logo-pulse"></div>
+      <svg viewBox="0 0 44 44" fill="none">
+        <circle cx="22" cy="22" r="20" stroke="#00c8a0" stroke-width="1" opacity="0.4"/>
+        <path d="M22 8 L28 20 L22 18 L28 36 L16 22 L22 24 Z" fill="#00c8a0" opacity="0.9"/>
+        <circle cx="22" cy="22" r="3" fill="#00e5ff"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <h1>ECOTRACK</h1>
+      <p>Energy Control & Optimization Tracking, Reporting And Campus Knowledge</p>
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat"><div class="hstat-val" id="h-total">—</div><div class="hstat-lbl">Total kW Load</div></div>
+    <div class="hstat"><div class="hstat-val solar" id="h-solar">—</div><div class="hstat-lbl">Solar Generation</div></div>
+    <div class="hstat"><div class="hstat-val warn" id="h-peak">—</div><div class="hstat-lbl">Peak Forecast</div></div>
+    <div class="hstat"><div class="hstat-val" id="h-saving">—</div><div class="hstat-lbl">Energy Saved Today</div></div>
+    <div class="hstat"><div class="hstat-val danger" id="h-alerts">—</div><div class="hstat-lbl">Active Alerts</div></div>
+  </div>
+  <div class="header-right">
+    <div class="system-time">
+      <div class="time" id="clock">00:00:00</div>
+      <div id="date-disp" style="font-size:10px;color:var(--text3);margin-top:2px"></div>
+    </div>
+    <a href="/analytics" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid rgba(0,229,255,0.3);border-radius:3px;background:rgba(0,229,255,0.06);color:#00e5ff;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.background='rgba(0,229,255,0.12)'" onmouseout="this.style.background='rgba(0,229,255,0.06)'">📊 ANALYTICS</a>
+    <div style="display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid var(--border);border-radius:3px;background:rgba(0,0,0,0.3);">
+      <span style="font-size:10px;color:var(--text2);font-family:'Share Tech Mono'" id="nav-username">—</span>
+      <span style="font-size:9px;padding:1px 5px;border-radius:2px;background:rgba(0,200,160,0.1);border:1px solid rgba(0,200,160,0.2);color:var(--accent);font-family:'Share Tech Mono'" id="nav-role">—</span>
+      <button onclick="doLogout()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:10px;font-family:'Share Tech Mono';padding:0;letter-spacing:1px;" onmouseover="this.style.color='#ff4d6a'" onmouseout="this.style.color='var(--text3)'">LOGOUT</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div class="status-dot" id="sys-dot"></div>
+      <span style="font-size:10px;color:var(--text2);font-family:'Share Tech Mono'" id="sys-label">CONNECTING</span>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT -->
+  <div class="left-col">
+    <div class="panel">
+      <div class="panel-title"><div class="dot"></div> Building Monitor <div class="tag live" style="margin-left:auto">● LIVE</div></div>
+      <div id="buildings-list"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><div class="dot blue"></div> Multi-Agent Network</div>
+      <div id="agents-list"></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center-col">
+    <div class="panel">
+      <div class="marquee-wrap"><div class="marquee-inner" id="marquee-inner"></div></div>
+      <div class="section-header">
+        <div class="panel-title" style="margin-bottom:0"><div class="dot blue"></div> Real-Time Energy Demand &amp; Supply</div>
+        <div style="display:flex;gap:8px"><div class="tag live">● LIVE API</div><div class="tag ai">⬡ AI OPTIMIZING</div></div>
+      </div>
+      <div class="chart-container"><canvas id="demandChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-header">
+        <div class="panel-title" style="margin-bottom:0"><div class="dot warn"></div> Load Balancing Agent — System Controls</div>
+        <div class="tag ai">⬡ AUTO-MANAGING</div>
+      </div>
+      <div class="systems-grid" id="systems-grid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-header">
+        <div class="panel-title" style="margin-bottom:0"><div class="dot solar"></div> Renewable Integration Agent</div>
+        <div class="tag live">☀ ACTIVE</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:16px;align-items:center">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="renew-stat">
+            <div class="renew-stat-label">Solar Gen</div>
+            <div class="renew-stat-val" id="solar-gen">—</div>
+            <div class="renew-stat-sub">kW current output</div>
+            <div class="solar-bar-track"><div class="solar-bar-fill" id="solar-bar" style="width:0%"></div></div>
+          </div>
+          <div class="renew-stat">
+            <div class="renew-stat-label">Battery</div>
+            <div class="renew-stat-val" style="color:var(--accent)" id="battery-pct">—</div>
+            <div class="renew-stat-sub" id="battery-status">—</div>
+            <div class="solar-bar-track"><div class="solar-bar-fill" id="battery-bar" style="width:0%;background:linear-gradient(90deg,#00c8a0,#00e5ff)"></div></div>
+          </div>
+        </div>
+        <div class="flow-visual" id="energy-flow"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><div class="dot"></div> Agent Communication Log <span id="log-src" style="margin-left:auto;font-size:9px;color:var(--text3)">— api</span></div>
+      <div class="log-scroll" id="agent-log"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-col">
+    <div class="panel" style="text-align:center">
+      <div class="panel-title"><div class="dot"></div> System Efficiency Index</div>
+      <div class="gauge-container">
+        <svg width="180" height="100" viewBox="0 0 180 100" overflow="visible">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   style="stop-color:#ff4d6a"/>
+              <stop offset="33%"  style="stop-color:#ff8c42"/>
+              <stop offset="66%"  style="stop-color:#f0b429"/>
+              <stop offset="100%" style="stop-color:#00c8a0"/>
+            </linearGradient>
+          </defs>
+          <path d="M 15 90 A 75 75 0 0 1 165 90" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 15 90 A 75 75 0 0 1 165 90" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="235" stroke-dashoffset="0" opacity="0.25"/>
+          <path id="gauge-fill" d="M 15 90 A 75 75 0 0 1 165 90" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="235" stroke-dashoffset="47"/>
+          <text x="90" y="78"  text-anchor="middle" dominant-baseline="middle" font-family="Orbitron" font-size="22" font-weight="700" fill="#00c8a0" id="gauge-pct">—</text>
+          <text x="90" y="95"  text-anchor="middle" font-family="Rajdhani" font-size="9" fill="#38566a" letter-spacing="2">EFFICIENCY</text>
+          <text x="20" y="106" font-family="Share Tech Mono" font-size="9" fill="#38566a">0%</text>
+          <text x="152" y="106" font-family="Share Tech Mono" font-size="9" fill="#38566a">100%</text>
+        </svg>
+      </div>
+      <div class="savings-display">
+        <div class="saving-card"><div class="saving-num" id="sv-kwh">—</div><div class="saving-label">kWh Saved Today</div></div>
+        <div class="saving-card"><div class="saving-num solar" id="sv-cost">—</div><div class="saving-label">Cost Reduction</div></div>
+        <div class="saving-card"><div class="saving-num green" id="sv-co2">—</div><div class="saving-label">tons CO₂ Avoided</div></div>
+        <div class="saving-card"><div class="saving-num blue" id="sv-pf">—</div><div class="saving-label">Power Factor</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><div class="dot blue"></div> Demand Prediction Agent — Next 6h</div>
+      <div id="prediction-rows"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><div class="dot danger"></div> Alert &amp; Maintenance Agent <span id="alert-count" style="margin-left:auto;font-family:'Share Tech Mono';font-size:9px;color:var(--danger)">—</span></div>
+      <div id="alerts-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="api-banner ok" id="api-banner">⬡ CONNECTING TO API...</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const API = window.location.origin; // same origin — served by Express
+
+// ─── AGENTS META ─────────────────────────────────────────────────────────────
+const AGENTS = [
+  { id:'EMA', name:'Energy Monitoring Agent',    icon:'📡', ping:'active',     task:'Fetching live meter data...' },
+  { id:'DPA', name:'Demand Prediction Agent',    icon:'🧠', ping:'processing', task:'Running demand forecast...' },
+  { id:'LBA', name:'Load Balancing Agent',       icon:'⚡', ping:'active',     task:'Optimising load schedule...' },
+  { id:'RIA', name:'Renewable Integration Agent',icon:'☀️', ping:'active',     task:'Managing solar + battery...' },
+  { id:'AMA', name:'Alert & Maintenance Agent',  icon:'🔔', ping:'danger',     task:'Monitoring anomalies...' },
+];
+
+// ─── CHART SETUP ─────────────────────────────────────────────────────────────
+const labels      = Array.from({length:30}, (_,i) => {
+  const d = new Date(Date.now() - (29-i)*10000);
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+});
+const demandArr   = new Array(30).fill(null);
+const solarArr    = new Array(30).fill(null);
+const gridArr     = new Array(30).fill(null);
+
+const ctx   = document.getElementById('demandChart').getContext('2d');
+const chart = new Chart(ctx, {
+  type:'line',
+  data:{
+    labels,
+    datasets:[
+      { label:'Total Demand (kW)', data:demandArr, borderColor:'#00c8a0', backgroundColor:'rgba(0,200,160,0.06)', borderWidth:2, fill:true, tension:0.4, pointRadius:0, pointHoverRadius:4 },
+      { label:'Solar Output (kW)', data:solarArr,  borderColor:'#f0b429', backgroundColor:'rgba(240,180,41,0.04)',borderWidth:1.5, fill:true, tension:0.4, pointRadius:0, borderDash:[4,3] },
+      { label:'Grid Import (kW)',  data:gridArr,   borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,0.03)', borderWidth:1.5, fill:true, tension:0.4, pointRadius:0, borderDash:[2,4] },
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{
+      legend:{ labels:{ color:'#6a8fa8', font:{family:'Share Tech Mono',size:10}, usePointStyle:true, pointStyleWidth:12, padding:16 } },
+      tooltip:{ backgroundColor:'rgba(6,10,15,0.95)', borderColor:'rgba(0,200,160,0.3)', borderWidth:1, titleColor:'#00c8a0', bodyColor:'#c8dde8', titleFont:{family:'Share Tech Mono',size:10}, bodyFont:{family:'Share Tech Mono',size:10} }
+    },
+    scales:{
+      x:{ grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#38566a',font:{family:'Share Tech Mono',size:9},maxTicksLimit:8}, border:{display:false} },
+      y:{ min:0, max:1400, grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#38566a',font:{family:'Share Tech Mono',size:9},callback:v=>v+'kW'}, border:{display:false} }
+    }
+  }
+});
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function fmt(v,d=1){ return typeof v==='number' ? v.toFixed(d) : '—'; }
+function fmtComma(v){ return typeof v==='number' ? Math.round(v).toLocaleString('en-IN') : '—'; }
+function timeAgo(isoStr){
+  const diff = (Date.now()-new Date(isoStr))/1000;
+  if(diff<60)  return Math.round(diff)+'s ago';
+  if(diff<3600)return Math.round(diff/60)+'m ago';
+  return Math.round(diff/3600)+'h ago';
+}
+
+function updateGauge(pct){
+  const offset = 235-(pct/100)*235;
+  document.getElementById('gauge-fill').style.strokeDashoffset = offset;
+  document.getElementById('gauge-pct').textContent = Math.round(pct)+'%';
+}
+
+function setApiStatus(ok, msg){
+  const el = document.getElementById('api-banner');
+  const dot = document.getElementById('sys-dot');
+  const lbl = document.getElementById('sys-label');
+  el.className = 'api-banner '+(ok?'ok':'err');
+  el.textContent = ok ? '⬡ API CONNECTED — '+msg : '✕ API ERROR — '+msg;
+  dot.className  = 'status-dot'+(ok?'':' offline');
+  lbl.textContent= ok?'SYS ONLINE':'API OFFLINE';
+}
+
+// ─── RENDER BUILDINGS ─────────────────────────────────────────────────────────
+function renderBuildings(snapshot){
+  const container = document.getElementById('buildings-list');
+  const names     = {cls:'Classrooms Block',lab:'Science & IT Labs',hos:'Hostels (A,B,C)',adm:'Admin Building',lib:'Central Library',caf:'Cafeteria'};
+  const caps      = {cls:280,lab:320,hos:200,adm:150,lib:100,caf:80};
+  container.innerHTML = '';
+  Object.entries(snapshot.buildings).forEach(([id,b],i)=>{
+    const cap    = caps[id]||100;
+    const pct    = Math.min(100,Math.round((b.consumption_kw/cap)*100));
+    const status = b.status==='anomaly'?'danger':pct>85?'warn':'';
+    container.innerHTML += `
+      <div class="building-item ${i===0?'active':''}">
+        <div class="bld-header">
+          <div class="bld-name">${names[id]||id}</div>
+          <div class="bld-badge ${status}">${fmt(b.consumption_kw)} kW</div>
+        </div>
+        <div class="bld-bar-track"><div class="bld-bar-fill ${status}" style="width:${pct}%"></div></div>
+        <div class="bld-stats"><span>${pct}% of cap</span><span>PF: ${fmt(b.power_factor,2)}</span><span>${b.occupancy_pct}% occ.</span></div>
+      </div>`;
+  });
+}
+
+// ─── RENDER AGENTS ────────────────────────────────────────────────────────────
+function renderAgents(logEntries){
+  const container = document.getElementById('agents-list');
+  container.innerHTML = '';
+  AGENTS.forEach(a=>{
+    // Pull latest task from log if available
+    const latest = logEntries ? logEntries.find(l=>l.agent===a.id) : null;
+    const task   = latest ? latest.description.substring(0,48)+'…' : a.task;
+    container.innerHTML += `
+      <div class="agent-item">
+        <div class="agent-icon">${a.icon}</div>
+        <div class="agent-info">
+          <div class="agent-name">${a.name}</div>
+          <div class="agent-status">${task}</div>
+        </div>
+        <div class="agent-ping ${a.ping}"></div>
+      </div>`;
+  });
+}
+
+// ─── RENDER SYSTEMS ───────────────────────────────────────────────────────────
+let cachedSystems = [];
+function renderSystems(systems){
+  if(systems) cachedSystems = systems;
+  const container = document.getElementById('systems-grid');
+  container.innerHTML = '';
+  cachedSystems.forEach(s=>{
+    container.innerHTML += `
+      <div class="sys-card ${s.state}" onclick="toggleSystem('${s.id}')">
+        <div class="sys-icon">${s.icon||'⚙️'}</div>
+        <div class="sys-name">${s.name}</div>
+        <div class="sys-val ${s.state==='off'?'off':s.state==='auto'?'auto':''}">${s.value_label}</div>
+        <div class="sys-sub">${s.sub_label}</div>
+        <button class="toggle-btn ${s.state==='off'?'off-btn':''}">${s.state==='off'?'▶ ENABLE':'⏸ AUTO'}</button>
+      </div>`;
+  });
+}
+
+async function toggleSystem(id){
+  const sys     = cachedSystems.find(s=>s.id===id);
+  if(!sys) return;
+  const next    = sys.state==='on'?'auto':sys.state==='auto'?'off':'on';
+  try {
+    const res = await fetch(`${API}/api/systems/${id}`,{method:'PATCH',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({state:next})});
+    if(res.ok){ sys.state = next; renderSystems(); }
+  } catch(e){ console.error('Toggle failed',e); }
+}
+
+// ─── RENDER FORECASTS ─────────────────────────────────────────────────────────
+function renderForecasts(forecasts){
+  const MAX   = 1400;
+  const container = document.getElementById('prediction-rows');
+  container.innerHTML = '';
+  document.getElementById('h-peak').textContent = forecasts.length ? fmtComma(Math.max(...forecasts.map(f=>f.predicted_kw))) : '—';
+  forecasts.slice(0,7).forEach((f,i)=>{
+    const kw    = f.predicted_kw;
+    const pct   = Math.round((kw/MAX)*100);
+    const level = kw>1100?'peak':kw>900?'high':kw>600?'med':'low';
+    const label = i===0?'Now':'+'+i+'h';
+    container.innerHTML += `
+      <div class="pred-row">
+        <div class="pred-time">${label}</div>
+        <div class="pred-bar-track"><div class="pred-bar-fill ${level}" style="width:${pct}%"></div></div>
+        <div class="pred-val">${Math.round(kw)} kW</div>
+      </div>`;
+  });
+}
+
+// ─── RENDER ALERTS ────────────────────────────────────────────────────────────
+function renderAlerts(alerts){
+  const active = alerts.filter(a=>a.status==='active');
+  document.getElementById('h-alerts').textContent = active.length;
+  document.getElementById('alert-count').textContent = active.length + ' ACTIVE';
+  const container = document.getElementById('alerts-list');
+  container.innerHTML = '';
+  alerts.slice(0,6).forEach(a=>{
+    container.innerHTML += `
+      <div class="alert-item ${a.severity}">
+        <div class="alert-header">
+          <div class="alert-type ${a.severity}">${a.severity.toUpperCase()}</div>
+          <div class="alert-time">${timeAgo(a.created_at)}</div>
+        </div>
+        <div class="alert-msg">${a.message}</div>
+        <div class="alert-bld">▸ ${a.building_name||a.agent}</div>
+        ${a.status==='active'?`<button class="resolve-btn" onclick="resolveAlert(${a.id})">✓ RESOLVE</button>`:''}
+      </div>`;
+  });
+}
+
+async function resolveAlert(id){
+  try{
+    await fetch(`${API}/api/alerts/${id}/resolve`,{method:'POST',headers:authHeaders()});
+    loadAlerts();
+  }catch(e){console.error(e);}
+}
+
+// ─── RENDER LOG ───────────────────────────────────────────────────────────────
+function renderLog(entries){
+  document.getElementById('log-src').textContent = '— db';
+  const container = document.getElementById('agent-log');
+  container.innerHTML = '';
+  entries.forEach(e=>{
+    const ts = new Date(e.timestamp);
+    const t  = ts.getHours().toString().padStart(2,'0')+':'+ts.getMinutes().toString().padStart(2,'0')+':'+ts.getSeconds().toString().padStart(2,'0');
+    container.innerHTML += `
+      <div class="log-entry">
+        <span class="log-ts">${t}</span>
+        <span class="log-agent ${e.agent}">${e.agent}</span>
+        <span class="log-msg">${e.description}</span>
+      </div>`;
+  });
+}
+
+// ─── RENDER FLOW ──────────────────────────────────────────────────────────────
+function renderFlow(snap){
+  document.getElementById('energy-flow').innerHTML = `
+    <div class="flow-node"><div class="flow-node-icon solar-node">☀️</div><div class="flow-node-label">Solar PV</div><div class="flow-node-val">${fmt(snap.solar_kw)} kW</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-kw">→</div></div>
+    <div class="flow-node"><div class="flow-node-icon battery-node">🔋</div><div class="flow-node-label">Battery</div><div class="flow-node-val">${fmt(snap.battery_soc,0)}%</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-kw">→</div></div>
+    <div class="flow-node"><div class="flow-node-icon grid-node">🔌</div><div class="flow-node-label">Grid</div><div class="flow-node-val">${fmt(snap.grid_import_kw)} kW</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-kw">→</div></div>
+    <div class="flow-node"><div class="flow-node-icon campus-node">🏫</div><div class="flow-node-label">Campus</div><div class="flow-node-val">${fmt(snap.total_kw)} kW</div></div>`;
+}
+
+// ─── MARQUEE ──────────────────────────────────────────────────────────────────
+function renderMarquee(snap,today){
+  const items = [
+    `⬡ EMA: Campus total load ${fmt(snap.total_kw)} kW across 6 buildings`,
+    `⬡ RIA: Solar output ${fmt(snap.solar_kw)} kW — Battery SoC ${fmt(snap.battery_soc,0)}%`,
+    `⬡ LBA: Grid import ${fmt(snap.grid_import_kw)} kW — Efficiency ${fmt(snap.efficiency_pct)}%`,
+    today ? `⬡ DPA: Today — ${fmtComma(today.total_kwh)} kWh consumed | ${fmtComma(today.solar_kwh)} kWh solar` : '⬡ DPA: Forecasting demand...',
+    today ? `⬡ AMA: Savings ₹${fmtComma(today.savings_inr)} | CO₂ avoided ${(today.co2_avoided_kg/1000).toFixed(2)} tonnes` : '⬡ AMA: Monitoring anomalies...',
+  ];
+  const txt = items.join('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;');
+  const el  = document.getElementById('marquee-inner');
+  el.innerHTML = txt + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + txt;
+}
+
+// ─── LOAD LIVE DATA ───────────────────────────────────────────────────────────
+async function loadLive(){
+  try {
+    const res  = await fetch(`${API}/api/live`, {headers:authHeaders()});
+    const json = await res.json();
+    if(!json.success) throw new Error('API error');
+    const snap = json.data;
+
+    // Header
+    document.getElementById('h-total').textContent = fmt(snap.total_kw);
+    document.getElementById('h-solar').textContent = fmt(snap.solar_kw);
+    document.getElementById('sv-pf').textContent   = '0.93';
+
+    // Solar panel
+    document.getElementById('solar-gen').textContent  = fmt(snap.solar_kw,0);
+    document.getElementById('solar-bar').style.width  = Math.min(100,(snap.solar_kw/500)*100).toFixed(0)+'%';
+    document.getElementById('battery-pct').textContent= fmt(snap.battery_soc,0)+'%';
+    document.getElementById('battery-bar').style.width= Math.min(100,snap.battery_soc).toFixed(0)+'%';
+    document.getElementById('battery-status').textContent = snap.battery_soc > 50 ? 'Charging' : 'Discharging';
+
+    // Chart
+    const now   = new Date();
+    const label = now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0')+':'+now.getSeconds().toString().padStart(2,'0').substring(0,2);
+    chart.data.labels.push(label); chart.data.labels.shift();
+    chart.data.datasets[0].data.push(snap.total_kw);      chart.data.datasets[0].data.shift();
+    chart.data.datasets[1].data.push(snap.solar_kw);      chart.data.datasets[1].data.shift();
+    chart.data.datasets[2].data.push(snap.grid_import_kw);chart.data.datasets[2].data.shift();
+    chart.update('none');
+
+    // Gauge
+    updateGauge(snap.efficiency_pct);
+
+    // Buildings + flow
+    renderBuildings(snap);
+    renderFlow(snap);
+    setApiStatus(true, `${snap.total_kw} kW @ ${new Date(snap.timestamp).toLocaleTimeString()}`);
+  } catch(e){
+    setApiStatus(false, e.message);
+  }
+}
+
+// ─── LOAD DAILY STATS ────────────────────────────────────────────────────────
+async function loadDailyStats(){
+  try{
+    const res  = await fetch(`${API}/api/stats/daily?days=1`, {headers:authHeaders()});
+    const json = await res.json();
+    const today= json.data?.[0];
+    if(today){
+      document.getElementById('sv-kwh').textContent  = fmtComma(today.savings_kwh);
+      document.getElementById('sv-cost').textContent = '₹'+fmtComma(today.savings_inr);
+      document.getElementById('sv-co2').textContent  = (today.co2_avoided_kg/1000).toFixed(2);
+      document.getElementById('h-saving').textContent= fmt(today.avg_efficiency)+'%';
+      renderMarquee(window._lastSnap||{total_kw:0,solar_kw:0,battery_soc:0,grid_import_kw:0,efficiency_pct:0}, today);
+    }
+    return today;
+  } catch(e){ return null; }
+}
+
+// ─── LOAD ALERTS ─────────────────────────────────────────────────────────────
+async function loadAlerts(){
+  try{
+    const res  = await fetch(`${API}/api/alerts?status=all&limit=10`, {headers:authHeaders()});
+    const json = await res.json();
+    renderAlerts(json.data||[]);
+  } catch(e){ console.error('Alerts error',e); }
+}
+
+// ─── LOAD FORECASTS ──────────────────────────────────────────────────────────
+async function loadForecasts(){
+  try{
+    const res  = await fetch(`${API}/api/forecasts`, {headers:authHeaders()});
+    const json = await res.json();
+    renderForecasts(json.data||[]);
+  } catch(e){ console.error('Forecast error',e); }
+}
+
+// ─── LOAD SYSTEMS ────────────────────────────────────────────────────────────
+async function loadSystems(){
+  try{
+    const res  = await fetch(`${API}/api/systems`, {headers:authHeaders()});
+    const json = await res.json();
+    renderSystems(json.data||[]);
+  } catch(e){ console.error('Systems error',e); }
+}
+
+// ─── LOAD AGENT LOG ──────────────────────────────────────────────────────────
+async function loadAgentLog(){
+  try{
+    const res  = await fetch(`${API}/api/agent-log?limit=20`, {headers:authHeaders()});
+    const json = await res.json();
+    renderAgents(json.data);
+    renderLog(json.data||[]);
+  } catch(e){ console.error('Log error',e); }
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────────────────
+let token = localStorage.getItem('ecotrack_token');
+let currentUser = JSON.parse(localStorage.getItem('ecotrack_user') || '{}');
+
+if (!token) { window.location.href = '/login'; }
+
+function authHeaders() { return { Authorization: 'Bearer ' + token }; }
+
+function doLogout() {
+  fetch(`${API}/api/auth/logout`, { method:'POST', headers: authHeaders() }).catch(()=>{});
+  localStorage.removeItem('ecotrack_token');
+  localStorage.removeItem('ecotrack_user');
+  window.location.href = '/login';
+}
+
+// Show user info in header
+document.getElementById('nav-username').textContent = currentUser.full_name || currentUser.username || '?';
+document.getElementById('nav-role').textContent = (currentUser.role || 'viewer').toUpperCase();
+
+// ─── CLOCK ───────────────────────────────────────────────────────────────────
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.getHours().toString().padStart(2,'0')+':'+
+    now.getMinutes().toString().padStart(2,'0')+':'+
+    now.getSeconds().toString().padStart(2,'0');
+  document.getElementById('date-disp').textContent =
+    now.toLocaleDateString('en-IN',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+(async function init(){
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // Initial render stubs
+  renderAgents(null);
+  renderMarquee({total_kw:0,solar_kw:0,battery_soc:0,grid_import_kw:0,efficiency_pct:0}, null);
+
+  // Load static data once
+  await loadSystems();
+  await loadAlerts();
+  await loadForecasts();
+  await loadAgentLog();
+  await loadDailyStats();
+
+  // Live polling
+  await loadLive();
+  setInterval(loadLive, 3000);               // live snapshot every 3s
+  setInterval(loadAlerts, 15000);            // alerts every 15s
+  setInterval(loadForecasts, 60000);         // forecasts every 1 min
+  setInterval(loadAgentLog, 20000);          // log every 20s
+  setInterval(loadDailyStats, 120000);       // daily stats every 2 min
+})();
+</script>
+</body>
+</html>
+
