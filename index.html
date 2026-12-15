@@ -723,7 +723,7 @@ async function loadAgentLog(){
 let token = localStorage.getItem('ecotrack_token');
 let currentUser = JSON.parse(localStorage.getItem('ecotrack_user') || '{}');
 
-if (!token) { window.location.href = '/login'; }
+if (!token) { window.location.href = 'login.html'; }
 
 function authHeaders() { return { Authorization: 'Bearer ' + token }; }
 
